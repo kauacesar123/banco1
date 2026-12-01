@@ -4,39 +4,39 @@ from banco import simular, espera_media, cliente_chegou, transacao
 
 
 def chegadas_nos_instantes(*instantes):
-    """ Cria uma função cliente_chegou que só devolve True
-    nos instantes informados (1ª chamada = instante 0, 2ª = instante 1, ...).
-    Assim a simulação fica previsível. """
+    
     relogio = {"c": 0}
 
     def chegou():
-        resultado = relogio["c"] in instantes
-        relogio["c"] += 1
+        resultado = relogio["c"] in instantes #o segundo atual está na lista?
+        relogio["c"] += 1 
         return resultado
 
     return chegou
 
+    
+    def transacao_fixa(segundos):
+        #escolhe quanto tempo toda transação vai levar
+        return lambda: segundos
 
-def transacao_fixa(segundos):
-    return lambda: segundos
 
 
-# ---------- funções aleatórias ----------
 
 def test_transacao_devolve_tempos_validos():
-    random.seed(1)
+    random.seed(1) #fixa o sorteio
     tempos = {transacao() for _ in range(300)}
-    assert tempos == {60, 90, 120}
+    
+    assert tempos == {60, 90, 120} #confirmar que resultados foram exatamente 60, 90 e 120 
 
 
 def test_cliente_chegou_probabilidade_aproximada():
+    #Confere se o sorteio de 1 em 30 está certo
     random.seed(1)
     n = 30000
     chegadas = sum(cliente_chegou() for _ in range(n))
     assert 800 < chegadas < 1200  # esperado: n/30 = 1000
 
 
-# ---------- simulação controlada ----------
 
 def test_sem_clientes():
     t, e = simular(fim=100, cliente_chegou=lambda: False)
@@ -46,6 +46,7 @@ def test_sem_clientes():
 
 
 def test_um_cliente_e_atendido_sem_esperar():
+    #1 cliente 3 guichês livres
     t, e = simular(fim=100,
                    cliente_chegou=chegadas_nos_instantes(0),
                    transacao=transacao_fixa(60))
@@ -54,6 +55,7 @@ def test_um_cliente_e_atendido_sem_esperar():
 
 
 def test_tres_guiches_atendem_tres_clientes_sem_espera():
+    #3 clientes e 3 guichês livres
     t, e = simular(fim=100,
                    cliente_chegou=chegadas_nos_instantes(0, 1, 2),
                    transacao=transacao_fixa(60))
@@ -62,9 +64,10 @@ def test_tres_guiches_atendem_tres_clientes_sem_espera():
 
 
 def test_quarto_cliente_espera_guiche_liberar():
-    # Os 3 primeiros ocupam os guichês por 60 s (instantes 0, 1 e 2).
-    # O 4º chega no instante 3 e só é atendido no instante 60,
-    # quando o 1º guichê fica livre: espera de 57 s.
+''' Os 3 primeiros ocupam os guichês por 60 s (instantes 0, 1 e 2).
+     O 4º chega no instante 3 e só é atendido no instante 60,
+     quando o 1º guichê fica livre: espera de 57 s. '''
+
     t, e = simular(fim=100,
                    cliente_chegou=chegadas_nos_instantes(0, 1, 2, 3),
                    transacao=transacao_fixa(60))
@@ -74,8 +77,7 @@ def test_quarto_cliente_espera_guiche_liberar():
 
 
 def test_um_guiche_so():
-    # Com 1 guichê e transações de 10 s, clientes chegando em 0, 1 e 2
-    # são atendidos em 0, 10 e 20: esperas de 0, 9 e 18 segundos.
+   #só 1 guichê e coloca 3 clientes
     t, e = simular(fim=50, num_guiches=1,
                    cliente_chegou=chegadas_nos_instantes(0, 1, 2),
                    transacao=transacao_fixa(10))
@@ -86,8 +88,9 @@ def test_um_guiche_so():
 def test_ninguem_entra_depois_do_expediente():
     # Chega um cliente por segundo, mas o expediente dura só 10 s:
     # exatamente 10 clientes entram.
-    t, e = simular(fim=10, cliente_chegou=lambda: True,
+    t, e = simular(fim=10, cliente_chegou=lambda: True,#
                    transacao=transacao_fixa(60))
+
     assert t == 10
 
 
@@ -102,7 +105,7 @@ def test_fila_e_esvaziada_apos_o_expediente():
     assert e == pytest.approx(sum(esperas) / 60)
 
 
-# ---------- simulação completa (aleatória) ----------
+
 
 def test_simulacao_completa_reproduzivel():
     random.seed(42)
