@@ -95,11 +95,14 @@ def test_ninguem_entra_depois_do_expediente():
 
 
 def test_fila_e_esvaziada_apos_o_expediente():
-    # Clientes ainda na fila ao fim do expediente também são atendidos.
-    # 1 guichê, 5 clientes (instantes 0..4), 100 s cada:
-    # o último só é atendido no instante 400, bem depois do fim (5).
-    t, e = simular(fim=5, num_guiches=1, cliente_chegou=lambda: True,
-                   transacao=transacao_fixa(100))
+   '''  Clientes ainda na fila ao fim do expediente também são atendidos.
+     1 guichê, 5 clientes (instantes 0..4), 100 s cada:
+     o último só é atendido no instante 400, bem depois do fim (5). '''
+    
+    t, e = simular(fim=5, num_guiches=1, cliente_chegou=lambda: True, transacao=transacao_fixa(100))
+    #fim=5 expediente de só 10 segundos
+    #cliente_chegou=lambda Um cliente por segundo.
+
     assert t == 5
     esperas = [0, 99, 198, 297, 396]
     assert e == pytest.approx(sum(esperas) / 60)
@@ -108,8 +111,10 @@ def test_fila_e_esvaziada_apos_o_expediente():
 
 
 def test_simulacao_completa_reproduzivel():
+    #banco completo e de verdade
     random.seed(42)
     resultado1 = simular()
+    
     random.seed(42)
     resultado2 = simular()
     assert resultado1 == resultado2
@@ -120,8 +125,8 @@ def test_simulacao_completa_valores_plausiveis():
     t, e = simular()
     # chegam em média 14400/30 = 480 clientes
     assert 380 < t < 580
-    assert e >= 0
-    assert espera_media(t, e) >= 0
+    assert e >= 0 # a espera total não é negativa?
+    assert espera_media(t, e) >= 0 # a espera média não é negativa?
 
 
 if __name__ == "__main__":
